@@ -2,7 +2,6 @@
 #include "metadata_parser.h"
 #include <iostream>
 #include <filesystem>
-#include "entry_points_parser.h"
 
 namespace fs = std::filesystem;
 
@@ -55,8 +54,8 @@ ScanResult scan_directory(const std::string& dir_path) {
         }
     }
     
-    result.metadata = parse_metadata(dir_path, result.files);
-    result.metadata.entry_points = parse_entry_points(dir_path, result.files);
+    MetadataParser metadata_parser;
+    metadata_parser.analyze(dir_path, result.files, result);   
     
     return result;
 }

@@ -1,6 +1,6 @@
 # Python Package Scanner — System Design
 
-**CS 3460 Modern C++ · Project 4 · Milestone 3: System Design for Refactoring**
+**CS 3460 Modern C++ · Project 4 · Milestone 4: System Design for Refactoring**
 Team: Logan Baker (lead), Kolton Freeman, Zack Zollinger
 
 ## Overview
@@ -137,25 +137,27 @@ Because the scanner owns all directory access, the other classes only need the i
 
 #### MetadataParser (R1, R2, R3)
 
-The `MetadataParser` class will be responsible for extracting package metadata, dependencies, and entry points from an extracted Python wheel, satisfying requirements R1, R2, and R3. This includes the package name, version, required Python version, declared dependencies, and entry point information.
+The `MetadataParser` class is responsible for extracting package metadata, dependencies, and entry points from an extracted Python wheel, satisfying requirements R1, R2, and R3.
 
-Currently, the program uses two separate functions, `parse_metadata()` and `parse_entry_points()`. During refactoring, these functions will become methods of the `MetadataParser` class while preserving their existing parsing logic.
+The original standalone functions, `parse_metadata()` and `parse_entry_points()`, were refactored into methods of the `MetadataParser` class while preserving their existing parsing functionality.
 
-The public `parse()` method will accept the package's root directory and a vector of `FileInfo` objects. It will locate the `METADATA` file within the package's `.dist-info` directory and extract fields such as `Name`, `Version`, `Requires-Python`, and `Requires-Dist`. It will also call a private `parseEntryPoints()` method to read `entry_points.txt`, identify entry point groups, and extract their names and targets.
+The public `parse()` method accepts the package's root directory and a vector of `FileInfo` objects. It locates the `METADATA` file and extracts the package name, version, required Python version, and declared dependencies. It also calls the private `parseEntryPoints()` method to extract entry point groups, names, and targets.
 
-The extracted information will be stored in a `PackageMetadata` structure and returned to `PackageScanner`, which will include it in the overall `ScanResult`.
+Entry point extraction occurs independently of metadata extraction, allowing entry points to be collected even when the `METADATA` file is missing.
 
-The class will not require persistent data members because all necessary information is passed through method parameters. This design encapsulates related parsing operations, separates them from package scanning, and allows the metadata extraction logic to be tested independently.
+The class inherits from the abstract `PackageAnalyzer` interface and implements the `analyze()` method using the `override` keyword. This prepares the class for integration into the Strategy design pattern.
 
-```cpp
-class MetadataParser {
-private:
-    std::vector<EntryPoint> parseEntryPoints(const std::string& path);
-public:
-    PackageMetadata parse(const std::string& root,
-                          const std::vector<FileInfo>& files);
-};
-```
+The class does not require persistent data members, allowing the same parser to be reused without retaining information from previous packages.
+
+**C++ Language Features Used**
+
+- Encapsulation through public and private methods.
+- Default constructor and overridden destructor.
+- Inheritance from the `PackageAnalyzer` interface.
+- Runtime polymorphism through the virtual `analyze()` method.
+- STL containers and algorithms, including `std::vector` and `std::replace`.
+
+The parser was independently evaluated using three automated CTest tests covering metadata extraction, dependency extraction, and entry point extraction. All three tests passed.
 
 #### NativeAnalyzer (R4)
 
@@ -260,6 +262,42 @@ The tests designed above intend to isolate each part of the process so that a fa
 | R8 Error handling | T10 |
 
 Every requirement is covered by at least one component test, and all of them are exercised together by the end-to-end test T7.
+
+---
+## 4. Evaluation Results
+
+### MetadataParser Evaluation
+
+The MetadataParser was compiled and tested on macOS
+using CMake, C++20, and CTest.
+
+| Test | Expected Result | Actual Result | Status |
+|---|---|---|---|
+| T1 — Metadata extraction | Extract name, version, and required Python version. | All three fields extracted correctly. | Pass |
+| T2 — Dependency extraction | Extract all three declared dependencies. | All three dependencies extracted correctly. | Pass |
+| T3 — Entry point extraction | Extract three valid entry points and ignore invalid entries. | All three entry points extracted correctly. | Pass |
+
+**Test Summary**
+
+- Tests executed: 3
+- Tests passed: 3
+- Tests failed: 0
+- Success rate: 100%
+- Total execution time: 0.12 seconds
+
+### Build and Testing Instructions
+
+Run the following commands from the project root:
+
+    cmake -S . -B build
+    cmake --build build
+    ctest --test-dir build --output-on-failure
+
+### Remaining Limitations
+
+All three MetadataParser component tests passed.
+Additional system integration and error handling tests
+are still required to verify the remaining requirements.
 
 ---
 
