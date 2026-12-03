@@ -1,0 +1,12 @@
+# Sample entry points
+
+[console_scripts]
+sample = sample.cli:main
+sample-admin = sample.admin:main
+
+[plugins]
+example = sample.plugins:Example
+
+; Invalid entries should be ignored
+invalid_entry
+empty_target =

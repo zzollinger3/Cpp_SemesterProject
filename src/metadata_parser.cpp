@@ -2,15 +2,41 @@
 #include <fstream>
 #include <sstream>
 #include <algorithm>
+#include <filesystem>
 
-PackageMetadata parse_metadata(const std::string& root, const std::vector<FileInfo>& files) {
+PackageMetadata MetadataParser::parse(
+    const std::string& root,
+    const std::vector<FileInfo>& files
+) {
     PackageMetadata meta;
 
-    // find METADATA file
+    // Locate and parse entry points independently of METADATA
+    for (const auto& file : files) {
+        std::filesystem::path relative_path(file.path);
+
+        if (relative_path.filename() == "entry_points.txt" &&
+            relative_path.parent_path().extension() == ".dist-info") {
+
+            auto entries = parseEntryPoints(
+                (std::filesystem::path(root) / relative_path).string()
+            );
+
+            meta.entry_points.insert(
+                meta.entry_points.end(),
+                entries.begin(),
+                entries.end()
+            );
+        }
+    }
+
+    // Find METADATA file
     std::string metadata_path;
+
     for (const auto& f : files) {
         std::string fixed = f.path;
-        std::replace(fixed.begin(), fixed.end(), '\\', '/'); // make the slashes normal for all systems
+
+        // Make the slashes normal for all systems
+        std::replace(fixed.begin(), fixed.end(), '\\', '/');
 
         if (fixed.find("METADATA") != std::string::npos &&
             fixed.find("dist-info") != std::string::npos) {
@@ -20,63 +46,85 @@ PackageMetadata parse_metadata(const std::string& root, const std::vector<FileIn
     }
 
     if (metadata_path.empty()) {
-        return meta; 
+        return meta;
     }
 
-    // open file
+    // Open file
     std::ifstream in(metadata_path);
+
     if (!in) {
         return meta;
     }
 
-    // read header section until a blank line
+    // Read header section until a blank line
     std::string line;
     std::string current_field;
     std::string current_value;
 
-    auto flush_field = [&](const std::string& field, const std::string& value) {
+    auto flush_field = [&](const std::string& field,
+                           const std::string& value) {
         if (field == "Name") {
             meta.name = value;
         }
         else if (field == "Version") {
             meta.version = value;
-        } 
+        }
         else if (field == "Requires-Python") {
             meta.requires_python = value;
         }
         else if (field == "Requires-Dist") {
-            meta.dependencies.push_back(value); // uses push back because there can be multiple dependencies
+            // There can be multiple dependencies
+            meta.dependencies.push_back(value);
         }
     };
 
     while (std::getline(in, line)) {
-        // quit at the end of the header section
-        if (line.empty()) break; 
+        // Quit at the end of the header section
+        if (line.empty()) {
+            break;
+        }
 
-        // continue parsing if it's a space or new line
-        if (!line.empty() && (line[0] == ' ' || line[0] == '\t')) {
+        // Continue parsing if the line begins with whitespace
+        if (line[0] == ' ' || line[0] == '\t') {
             current_value += line;
             continue;
         }
 
-        // new field
+        // Store the previous field
         if (!current_field.empty()) {
             flush_field(current_field, current_value);
+            current_field.clear();
+            current_value.clear();
         }
 
+        // Find the next field
         auto pos = line.find(':');
+
         if (pos != std::string::npos) {
             current_field = line.substr(0, pos);
             current_value = line.substr(pos + 1);
-            // trim any whitespace
-            current_value.erase(0, current_value.find_first_not_of(" \t"));
+
+            // Trim any whitespace
+            current_value.erase(
+                0,
+                current_value.find_first_not_of(" \t")
+            );
         }
     }
 
-    // store the last field
+    // Store the last field
     if (!current_field.empty()) {
         flush_field(current_field, current_value);
     }
 
     return meta;
+}
+
+// Implement the PackageAnalyzer strategy interface
+void MetadataParser::analyze(
+    const std::string& root,
+    const std::vector<FileInfo>& files,
+    ScanResult& result
+) {
+    result.metadata = parse(root, files);
 }

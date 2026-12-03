@@ -4,7 +4,6 @@
 #include "batch_analyzer.h"
 #include <iostream>
 #include <filesystem>
-#include "entry_points_parser.h"
 
 namespace fs = std::filesystem;
 
@@ -56,6 +55,12 @@ ScanResult scan_directory(const std::string& dir_path) {
 
         result.files.push_back(file);
     }
+    
+    MetadataParser metadata_parser;
+    metadata_parser.analyze(dir_path, result.files, result);   
+    
+    return result;
+}
 
     // Analyze native libraries using NativeAnalyzer.
     NativeAnalyzer native_analyzer;
