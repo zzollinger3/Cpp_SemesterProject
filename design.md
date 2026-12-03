@@ -285,6 +285,25 @@ using CMake, C++20, and CTest.
 - Success rate: 100%
 - Total execution time: 0.12 seconds
 
+### NativeAnalyzer and BatchAnalyzer Evaluation
+
+The NativeAnalyzer was compiled and tested on Windows
+using CMake, C++20, and CTest.
+
+| Test | Expected Result | Actual Result | Status |
+|---|---|---|---|
+| T4 — Metadata extraction | Count native files and calculate their combined byte size. | Native file count and total native bytes are calculated correctly. | Pass |
+| T5 — Dependency extraction | Sum package counts, dependencies, entry points, and native statistics across multiple `ScanResult` objects. | All `BatchSummary` fields contain the correct aggregated values. | Pass |
+| T9 — Entry point extraction | Use the same `NativeAnalyzer` to analyze a package with two native files, followed by a package with no native files. | The second analysis reports `native_count == 0` and `native_bytes == 0`; no statistics carry over. | Pass |
+
+**Test Summary**
+
+- Tests executed: 3
+- Tests passed: 3
+- Tests failed: 0
+- Success rate: 100%
+- Total execution time: 0.07 seconds
+
 ### Build and Testing Instructions
 
 Run the following commands from the project root:
