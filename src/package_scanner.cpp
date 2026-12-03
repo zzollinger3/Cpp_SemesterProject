@@ -56,25 +56,15 @@ ScanResult scan_directory(const std::string& dir_path) {
         result.files.push_back(file);
     }
     
-    MetadataParser metadata_parser;
-    metadata_parser.analyze(dir_path, result.files, result);   
-    
-    return result;
-}
-
-    // Analyze native libraries using NativeAnalyzer.
+    // Analyze native libraries.
     NativeAnalyzer native_analyzer;
     native_analyzer.analyze(result.files);
 
     result.native_count = native_analyzer.get_native_count();
     result.native_bytes = native_analyzer.get_native_bytes();
 
-    // Extract package metadata.
-    result.metadata = parse_metadata(dir_path, result.files);
-
-    // Extract entry points.
-    result.metadata.entry_points =
-        parse_entry_points(dir_path, result.files);
-
+    MetadataParser metadata_parser;
+    metadata_parser.analyze(dir_path, result.files, result);   
+    
     return result;
 }
