@@ -292,9 +292,9 @@ using CMake, C++20, and CTest.
 
 | Test | Expected Result | Actual Result | Status |
 |---|---|---|---|
-| T4 — Metadata extraction | Count native files and calculate their combined byte size. | Native file count and total native bytes are calculated correctly. | Pass |
-| T5 — Dependency extraction | Sum package counts, dependencies, entry points, and native statistics across multiple `ScanResult` objects. | All `BatchSummary` fields contain the correct aggregated values. | Pass |
-| T9 — Entry point extraction | Use the same `NativeAnalyzer` to analyze a package with two native files, followed by a package with no native files. | The second analysis reports `native_count == 0` and `native_bytes == 0`; no statistics carry over. | Pass |
+| T4 — Native Statistics | Count native files and calculate their combined byte size. | Native file count and total native bytes are calculated correctly. | Pass |
+| T5 — Batch Statistics | Sum package counts, dependencies, entry points, and native statistics across multiple `ScanResult` objects. | All `BatchSummary` fields contain the correct aggregated values. | Pass |
+| T9a — NativeAnalyzer Reuse | Use the same `NativeAnalyzer` to analyze a package with two native files, followed by a package with no native files. | The second analysis reports `native_count == 0` and `native_bytes == 0`; no statistics carry over. | Pass |
 
 **Test Summary**
 
