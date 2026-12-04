@@ -1,23 +1,20 @@
-def create_category_counts():
+def result_to_record(result):
+    """One results.json record. Every value comes from the C++ ScanResult."""
+    meta = result.metadata
     return {
-        "Python": 0,
-        "NativeLibrary": 0,
-        "Metadata": 0,
-        "DataOther": 0
+        "name": meta.name,
+        "version": meta.version,
+        "requires_python": meta.requires_python,
+        "dependencies": list(meta.dependencies),
+        "entry_points": [
+            {"group": ep.group, "name": ep.name, "target": ep.target}
+            for ep in meta.entry_points
+        ],
+        "total_files": len(result.files),
+        "total_bytes": result.total_bytes,
+        "native_count": result.native_count,
+        "native_bytes": result.native_bytes,
     }
-
-
-def update_category_counts(result, counts, package_scanner):
-    for file in result.files:
-        if file.type == package_scanner.FileType.Python:
-            counts["Python"] += 1
-        elif file.type == package_scanner.FileType.NativeLibrary:
-            counts["NativeLibrary"] += 1
-        elif file.type == package_scanner.FileType.Metadata:
-            counts["Metadata"] += 1
-        elif file.type == package_scanner.FileType.DataOther:
-            counts["DataOther"] += 1
-
 
 def print_inventory_sample(project_name, result):
     print(f"\nInventory sample for {project_name}:")
@@ -27,14 +24,6 @@ def print_inventory_sample(project_name, result):
 
     for file in result.files[:10]:
         print(f"{file.path:<40}{file.type.name:<18}{file.size:>10} bytes")
-
-
-def process_result(project_name, result, counts, package_scanner, show_sample=False):
-    update_category_counts(result, counts, package_scanner)
-
-    if show_sample:
-        print_inventory_sample(project_name, result)
-
 
 def print_summary(summary):
     print("\n=== Batch Summary ===")
