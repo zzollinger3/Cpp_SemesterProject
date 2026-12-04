@@ -13,6 +13,12 @@ pybind11_add_module(package_scanner
 )
 target_compile_features(package_scanner PRIVATE cxx_std_20)
 
+# Put the compiled module in build/python on every platform.
+set_target_properties(package_scanner PROPERTIES
+    LIBRARY_OUTPUT_DIRECTORY "$<1:${CMAKE_BINARY_DIR}/python>"
+    RUNTIME_OUTPUT_DIRECTORY "$<1:${CMAKE_BINARY_DIR}/python>"
+)
+
 # Enable automated testing
 enable_testing()
 
@@ -56,7 +62,6 @@ add_test(
     COMMAND metadata_parser_tests
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures" T3
 )
-
 
 # Native Analyzer Tests
 add_executable(native_analyzer_tests
