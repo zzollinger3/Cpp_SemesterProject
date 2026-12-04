@@ -18,12 +18,12 @@ def result_to_record(result):
 
 def print_inventory_sample(project_name, result):
     print(f"\nInventory sample for {project_name}:")
-    print("-" * 70)
-    print(f"{'Path':<40} {'Category':<18} {'Size':>10}")
-    print("-" * 70)
+    print("-" * 78)
+    print(f"{'Path':<50} {'Category':<14} {'Size (bytes)':>12}")
+    print("-" * 78)
 
     for file in result.files[:10]:
-        print(f"{file.path:<40}{file.type.name:<18}{file.size:>10} bytes")
+        print(f"{file.path:<50} {file.type.name:<14} {file.size:>12}")
 
 def print_summary(summary):
     print("\n=== Batch Summary ===")
