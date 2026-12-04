@@ -296,13 +296,13 @@ using CMake, C++20, and CTest.
 | T5 — Batch Statistics | Sum package counts, dependencies, entry points, and native statistics across multiple `ScanResult` objects. | All `BatchSummary` fields contain the correct aggregated values. | Pass |
 | T9a — NativeAnalyzer Reuse | Use the same `NativeAnalyzer` to analyze a package with two native files, followed by a package with no native files. | The second analysis reports `native_count == 0` and `native_bytes == 0`; no statistics carry over. | Pass |
 
-**Test Summary**
+**Test Summary (Cumulative)**
 
-- Tests executed: 3
-- Tests passed: 3
+- Tests executed: 6
+- Tests passed: 6
 - Tests failed: 0
 - Success rate: 100%
-- Total execution time: 0.07 seconds
+- Total execution time: 0.14 seconds
 
 ### Build and Testing Instructions
 
