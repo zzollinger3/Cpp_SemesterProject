@@ -16,6 +16,18 @@ target_compile_features(package_scanner PRIVATE cxx_std_20)
 # Enable automated testing
 enable_testing()
 
+include(FetchContent)
+
+# Download GoogleTest
+FetchContent_Declare(
+    googletest
+    URL https://github.com/google/googletest/archive/refs/tags/v1.16.0.zip
+)
+
+FetchContent_MakeAvailable(googletest)
+
+include(GoogleTest)
+
 # Metadata parser test executable
 add_executable(metadata_parser_tests
     tests/metadata_parser_test.cpp
@@ -43,4 +55,38 @@ add_test(
     NAME T3_EntryPointExtraction
     COMMAND metadata_parser_tests
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures" T3
+)
+
+
+# Native Analyzer Tests
+add_executable(native_analyzer_tests
+    tests/native_analyzer_test.cpp
+    src/native_analyzer.cpp
+)
+
+target_include_directories(native_analyzer_tests PRIVATE src)
+target_compile_features(native_analyzer_tests PRIVATE cxx_std_20)
+
+target_link_libraries(native_analyzer_tests PRIVATE GTest::gtest_main)
+
+gtest_discover_tests(
+    native_analyzer_tests
+    DISCOVERY_MODE POST_BUILD
+)
+
+
+# Batch Analyzer Tests
+add_executable(batch_analyzer_tests
+    tests/batch_analyzer_test.cpp
+    src/batch_analyzer.cpp
+)
+
+target_include_directories(batch_analyzer_tests PRIVATE src)
+target_compile_features(batch_analyzer_tests PRIVATE cxx_std_20)
+
+target_link_libraries(batch_analyzer_tests PRIVATE GTest::gtest_main)
+
+gtest_discover_tests(
+    batch_analyzer_tests
+    DISCOVERY_MODE POST_BUILD
 )
