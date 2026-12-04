@@ -23,6 +23,7 @@ TEST(T5, BatchStatistics) {
     package1.files = {
         {"file1.py", FileType::Python, 100},
         {"file2.so", FileType::NativeLibrary, 200},
+        {"file3.so", FileType::NativeLibrary, 300},
         {"metadata.txt", FileType::Metadata, 50},
         {"data.json", FileType::DataOther, 75}
     };

@@ -23,7 +23,7 @@ TEST(T4, NativeStatistics) {
 }
 
 
-TEST(T9, NativeAnalyzerReuse) {
+TEST(T9a, NativeAnalyzerReuse) {
     NativeAnalyzer analyzer;
 
     // First package: contains 2 native files
