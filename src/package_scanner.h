@@ -1,6 +1,9 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
+#include <filesystem>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -48,5 +51,25 @@ struct BatchSummary {
     std::size_t other_files{};
 };
 
+// package_analyzer.h includes this header, so only a forward declaration
+// is possible here.
+class PackageAnalyzer;
+
+// Scans one extracted wheel and runs each registered analyzer on its inventory.
+class PackageScanner {
+private:
+    std::vector<std::unique_ptr<PackageAnalyzer>> analyzers;
+
+    std::vector<FileInfo> buildInventory(const std::string& root) const;
+    static FileType classify(const std::filesystem::path& relative);
+
+public:
+    // Defined in the .cpp, where PackageAnalyzer is a complete type.
+    PackageScanner();
+    ~PackageScanner();
+
+    void addAnalyzer(std::unique_ptr<PackageAnalyzer> analyzer);
+    ScanResult scan(const std::string& root);
+};
+
 ScanResult scan_directory(const std::string& dir_path);
-BatchSummary summarize_batch(const std::vector<ScanResult>& results);

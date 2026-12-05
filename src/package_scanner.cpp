@@ -1,22 +1,32 @@
 #include "package_scanner.h"
+
+#include <filesystem>
+#include <utility>
+
 #include "metadata_parser.h"
 #include "native_analyzer.h"
-#include "batch_analyzer.h"
-#include <iostream>
-#include <filesystem>
 
 namespace fs = std::filesystem;
 
-// Classifies each file based on its path and extension.
-FileType classify(const fs::path& path) {
+PackageScanner::PackageScanner() {
+    analyzers.push_back(std::make_unique<NativeAnalyzer>());
+    analyzers.push_back(std::make_unique<MetadataParser>());
+}
 
-    std::string filename = path.string();
+PackageScanner::~PackageScanner() = default;
 
-    if (filename.find(".dist-info") != std::string::npos) {
+void PackageScanner::addAnalyzer(std::unique_ptr<PackageAnalyzer> analyzer) {
+    analyzers.push_back(std::move(analyzer));
+}
+
+// Takes a path relative to the wheel root.
+FileType PackageScanner::classify(const fs::path& relative) {
+    // Checked first, so a .py file inside .dist-info is still Metadata.
+    if (relative.generic_string().find(".dist-info/") != std::string::npos) {
         return FileType::Metadata;
     }
 
-    std::string extension = path.extension().string();
+    std::string extension = relative.extension().string();
 
     if (extension == ".py") {
         return FileType::Python;
@@ -32,39 +42,46 @@ FileType classify(const fs::path& path) {
     return FileType::DataOther;
 }
 
+std::vector<FileInfo> PackageScanner::buildInventory(
+    const std::string& root
+) const {
+    std::vector<FileInfo> files;
+    const fs::path root_path(root);
 
-// Scans a directory and returns information about its files.
-ScanResult scan_directory(const std::string& dir_path) {
-
-    ScanResult result;
-
-    // Collect information about each file.
-    for (const auto& entry : fs::recursive_directory_iterator(dir_path)) {
-
+    for (const auto& entry : fs::recursive_directory_iterator(root_path)) {
         if (!entry.is_regular_file()) {
             continue;
         }
 
-        FileInfo file;
+        const fs::path relative = entry.path().lexically_relative(root_path);
 
-        file.path = entry.path().string();
-        file.type = classify(entry.path());
+        FileInfo file;
+        file.path = relative.generic_string();
+        file.type = classify(relative);
         file.size = entry.file_size();
 
-        result.total_bytes += file.size;
-
-        result.files.push_back(file);
+        files.push_back(file);
     }
-    
-    // Analyze native libraries.
-    NativeAnalyzer native_analyzer;
-    native_analyzer.analyze(result.files);
 
-    result.native_count = native_analyzer.get_native_count();
-    result.native_bytes = native_analyzer.get_native_bytes();
+    return files;
+}
 
-    MetadataParser metadata_parser;
-    metadata_parser.analyze(dir_path, result.files, result);   
-    
+ScanResult PackageScanner::scan(const std::string& root) {
+    ScanResult result;
+    result.files = buildInventory(root);
+
+    for (const FileInfo& file : result.files) {
+        result.total_bytes += file.size;
+    }
+
+    for (auto& analyzer : analyzers) {
+        analyzer->analyze(root, result.files, result);
+    }
+
     return result;
+}
+
+ScanResult scan_directory(const std::string& dir_path) {
+    PackageScanner scanner;
+    return scanner.scan(dir_path);
 }
