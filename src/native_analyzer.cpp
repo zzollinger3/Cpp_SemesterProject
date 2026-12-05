@@ -16,6 +16,14 @@ void NativeAnalyzer::analyze(const std::vector<FileInfo>& files) {
     }
 }
 
+void NativeAnalyzer::analyze(const std::string& /*root*/,
+                             const std::vector<FileInfo>& files,
+                             ScanResult& result) {
+    analyze(files);
+    result.native_count = native_count;
+    result.native_bytes = native_bytes;
+}
+
 std::uint64_t NativeAnalyzer::get_native_count() const {
     return native_count;
 }
