@@ -95,3 +95,22 @@ gtest_discover_tests(
     batch_analyzer_tests
     DISCOVERY_MODE POST_BUILD
 )
+
+# Scanner Tests
+add_executable(scanner_tests
+    tests/scanner_test.cpp
+    src/package_scanner.cpp
+    src/native_analyzer.cpp
+    src/metadata_parser.cpp
+    src/entry_points_parser.cpp
+)
+
+target_include_directories(scanner_tests PRIVATE src)
+target_compile_features(scanner_tests PRIVATE cxx_std_20)
+
+target_link_libraries(scanner_tests PRIVATE GTest::gtest_main)
+
+gtest_discover_tests(
+    scanner_tests
+    DISCOVERY_MODE POST_BUILD
+)
