@@ -24,7 +24,7 @@ The implementation follows the Milestone 3 class structure. The differences are 
 | Duplicate projects | Not specified | A project is skipped if its normalized PyPI name (case and runs of `-`, `_`, `.` ignored) has already been collected | Several candidate names can resolve to the same project, and the 100 collected projects must be distinct |
 | Output files | `manifest.json` holds project, version, wheel filename and URL | `manifest.json` also holds each package's total bytes and file list. `results.json` holds the metadata and statistics. `wheelhouse/` is kept after the run | `results.json` is the Milestone 2 output, and the wheels are the Milestone 1 collection record |
 | Tests | Hand-built fixtures under `tests/fixtures/`, `pytest` for Python | T1–T3 use fixture files. The scanner tests (T8, T9b, T10a, T10b, T11) build their fixture folders at run time. Python tests use `unittest`, and T7 is a script that checks a real run | Fixtures made at run time have exact sizes and avoid empty folders in git. `unittest` is in the standard library |
-| Build | Not specified | CMake places the module in `build/python/` on every platform, and `build.sh` works on Windows (Git Bash), Linux and macOS. Line endings for `.sh` files are fixed by `.gitattributes`, and the README explains the pybind11 submodule | Earlier builds only worked on Windows |
+| Build | Not specified | CMake places the module in `build/python/` on every platform, and `build.sh` is marked executable and runs on Windows (Git Bash) and Linux (tested on Ubuntu 26.04 LTS under WSL 2). Line endings for `.sh` files are fixed by `.gitattributes`, and the README explains the pybind11 submodule | Earlier builds only worked on Windows |
 
 ---
 
@@ -374,7 +374,7 @@ Every requirement is covered by at least one automated test, except that the dow
 
 ### 4.1 Test environment and commands
 
-All results below were produced on Windows 11 (Git Bash) with CMake, a C++20 compiler and CTest, using the Debug configuration, from the final code on the main branch. They come from three commands, run from the project root after `./build.sh`:
+All results below were produced from the final code on two platforms: Windows 11 (Git Bash, Debug configuration) and Ubuntu 26.04 LTS under WSL 2 (a single-configuration build with Python 3.14 and CMake 4.2). They come from three commands, run from the project root after `./build.sh`:
 
 | Command | What it runs |
 |---|---|
@@ -404,14 +404,16 @@ All results below were produced on Windows 11 (Git Bash) with CMake, a C++20 com
 
 **Test Summary**
 
-- C++ tests (CTest): 11 executed, 11 passed, 0 failed, total time 0.13 seconds
-- Python tests (`unittest`): 7 executed, 7 passed, 0 failed, total time 0.126 seconds
-- End-to-end check (T7): passed
-- Success rate: 100%
+| Platform | C++ tests (CTest) | Python tests (`unittest`) | End-to-end check (T7) |
+|---|---|---|---|
+| Windows 11 (Git Bash, Debug) | 11 of 11 passed, 0.13 s | 7 of 7 passed, 0.126 s | Passed |
+| Ubuntu 26.04 LTS (WSL 2) | 11 of 11 passed, 0.02 s | 7 of 7 passed, 0.008 s | Passed |
+
+No test failed on either platform. The per-test results above are the same on both.
 
 ### 4.3 Full run
 
-The full run on `packages.txt` (from a list of 255 candidate names; the run stopped once 100 distinct projects had been scanned) collected 100 wheels from 100 distinct projects. One candidate, `contextvars`, was skipped because PyPI has no wheel for it. The batch summary printed by the run was:
+The full run on `packages.txt` (255 candidate names) stopped once 100 distinct projects had been scanned, so not every candidate was tried. One candidate, `contextvars`, was skipped because PyPI has no wheel for it. The batch summary printed by the run was:
 
 | Statistic | Value |
 |---|---|
@@ -425,6 +427,8 @@ The full run on `packages.txt` (from a list of 255 candidate names; the run stop
 | Data/other files | 5183 |
 | Native bytes | 63,883,516 |
 
+The same run on Ubuntu produced identical totals, because the wheel for each project is chosen deterministically.
+
 The first scanned package, `six`, printed an inventory sample with relative paths (for example `six-1.17.0.dist-info/METADATA`, category `Metadata`, 1658 bytes). These figures come from the PyPI releases available on the day of the run and will change when projects publish new versions.
 
 The Python-side behavior of T10a, a missing folder raised as `RuntimeError`, was also checked by hand during development: `scan_directory('does_not_exist')` raised `RuntimeError`.
@@ -435,7 +439,7 @@ No test failed in the final run. One problem was found earlier, by the full run 
 
 ### 4.5 Remaining limitations
 
-- **Platforms.** All results above are from Windows. The build was changed to work on Linux and macOS (the module is placed in `build/python/`, `build.sh` finds `python3`, and `.gitattributes` keeps shell scripts LF), but the full test run has not been repeated there.
+- **Platforms.** The tests and the full run were repeated on Windows 11 and on Ubuntu 26.04 LTS (WSL 2). The build has not been run on macOS.
 - **T6 and T10c do not call `main()`.** `main()` downloads from PyPI, so the report functions and `scan_package()` are tested directly. The `except` blocks in `main()` that skip a project, and the deletion of a corrupt wheel, are only exercised by the full run.
 - **The full run depends on PyPI.** T7 needs network access and takes several minutes, and its statistics change whenever PyPI releases new versions, so the figures in 4.3 are a snapshot.
 - **One wheel per project.** The wheel is chosen deterministically (`py3-none-any` when available, otherwise the first wheel by filename), so the native-file statistics for a project describe that one wheel, which may be built for a different platform than the machine running the program.
@@ -454,6 +458,8 @@ Clone with the pybind11 submodule, then run `./build.sh` from the project root (
     ./build.sh
 
 If the repository was cloned without `--recursive`, `build.sh` fetches the submodule itself. It builds the module into `build/python/`, then collects and scans 100 packages, writing `wheelhouse/`, `manifest.json` and `results.json`. The first configure also downloads GoogleTest, so an internet connection is needed.
+
+On Ubuntu, install the tools first: `sudo apt install build-essential cmake python3 python3-dev git`.
 
 To run the tests after building:
 
