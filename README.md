@@ -36,3 +36,11 @@ After building:
     ctest --test-dir build --output-on-failure
 
 (On Windows with Visual Studio, add `-C Debug`.)
+
+Python tests (after building; use `python3` on Linux/macOS):
+
+    python -m unittest discover -s tests -v
+
+To verify the output of a full run (after `./build.sh`):
+
+    python tests/check_run.py
